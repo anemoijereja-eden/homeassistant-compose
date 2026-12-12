@@ -8,18 +8,19 @@ CHECKPOINT=0
 # Cleanup Function
 # -----------------------------------
 cleanup() {
-    echo "Script exited, starting cleanup"
     # Use checkpoint system to determine if the script was successful. currently unused, but this allows failure-specific logic if it's ever needed.
     if [[ $CHECKPOINT -lt 5 ]]; then
-        echo "Script run failed during checkpoint $(($CHECKPOINT + 1))"
+        echo "Script failed during checkpoint $(($CHECKPOINT + 1))"
+        echo "Deployment failed. cleaning up..."
     else
-        echo "Script run successful!"
+        echo "Deployment Successful! cleaning up..."
     fi
 
     echo "Cleaning up temporary directories"
     # The local context for the container is extracted from this repo, but the rest of it is useless to us.
     # deleting it frees up valuable space and ensures idempotency of this script.
     rm -rf retrotalk-wyoming
+    echo "Cleanup complete!"
 }
 
 # --- Set Traps ---
