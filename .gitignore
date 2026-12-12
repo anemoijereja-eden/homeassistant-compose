@@ -4,13 +4,16 @@
 .env.*.local
 *.log
 
-# ===== HOME ASSISTANT PROJECT (homeassistant/) =====
-/homeassistant/.env
-/homeassistant/config/
-/homeassistant/piper-data
-/homeassistant/retrotalk-data
-/homeassistant/whisper-data
-/homeassistant/openwakeword-data
+# ==== SECRETS ====
+.env
+
+# ==== VOLUMES ====
+/config/
+/piper-data/
+/retrotalk/
+/retrotalk-data/
+/whisper-data/
+/openwakeword-data/
 
 # ===== IDE & EDITOR FILES =====
 .vscode/
