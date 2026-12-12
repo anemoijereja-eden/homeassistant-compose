@@ -1,0 +1,109 @@
+services:
+
+  # Homeassistant is a tool for integrating smart devices into an open source automation ecosystem.
+  # here's it's used for that purpose, as well as providing local LLMs access to hardware for convenience's sake
+  # SECURITY NOTE:
+  # this container in this configuration has full access to the host network.
+  # in production, this would be a non-starter, but homeassistant requires this access to properly handle network discovery.
+  # in a production deployment, all devices would be set on static IPs, and the network mode changed.
+  homeassistant:
+    container_name: homeassistant
+    image: "ghcr.io/home-assistant/home-assistant:stable"
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
+    stop_grace_period: 60s
+    network_mode: host
+    environment:
+      TZ: America/Edmonton
+
+  # Whisper is the speech-to-text engine used by the voice assistant features.
+  whisper:
+    container_name: whisper
+    image: rhasspy/wyoming-whisper
+    command: --model tiny-int8 --language en
+    volumes:
+      - ./whisper-data:/data
+    ports:
+      - "10300:10300"
+    restart: unless-stopped
+
+  # Piper is the recommended text-to-speech engine for homeassistant.
+  # It's commented out here because it ended up being a bit slow and sounding too generic.
+  #piper:
+    #container_name: piper
+    #image: rhasspy/wyoming-piper
+    #command: --voice en_US-lessac-medium
+    #volumes:
+    #  - ./piper-data:/data
+    #ports:
+    #  - "10200:10200"
+    #restart: unless-stopped
+
+  # Retrotalk is a text-to-speech engine designed to sound very similar to the classic DECTalk engine.
+  # This image is built from a local context, because there isn't a container hosted for it.
+  # the script update.sh includes the method for building it, and performs this build automatically.
+  # DECTalk was based on the work of Dennis Klatt, who designed a fully hand-built algorithm for speech synthesis.
+  # This engine is particularly famous mainly from being used by Stephen Hawking.
+  retrotalk:
+    build:
+      context: ./retrotalk
+    container_name: retrotalk
+    restart: unless-stopped
+    ports:
+      - "10205:10205"
+    volumes:
+      - ./data:/data
+
+  # OpenWakeWord provides lightweight wakeword detection for devices that don't have enough processing power to do it locally.
+  openwakeword:
+    container_name: openwakeword
+    image: rhasspy/wyoming-openwakeword
+    command: --preload-model 'ok_nabu'
+    volumes:
+      - ./openwakeword-data:/data
+    ports:
+      - "10400:10400"
+    restart: unless-stopped
+
+  # Ollama is an open source runtime for local AI models.
+  # here, it's being used to run qwen4:4b-instruct on the GTX 1660 in my local server
+  # This provides the engine that converts natural language input to homeassistant into commands to be run.
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    container_name: ollama
+    environment:
+      - OLLAMA_KEP_ALIVE: "24"
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Open-WebUI provides an interface to use the models run by Ollama outside of homeassistant.
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on: 
+      - ollama
+    ports:
+      - "3000:8080"
+    environment:
+      - OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      - WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+    volumes:
+      - open-webui:/app/backend/data
+
+volumes:
+  ollama_data:
+  open-webui:

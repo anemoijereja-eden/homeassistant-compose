@@ -1,0 +1,18 @@
+# ===== DOCKER & CONTAINERIZED SERVICES =====
+.docker/
+.env
+.env.*.local
+*.log
+
+# ===== HOME ASSISTANT PROJECT (homeassistant/) =====
+/homeassistant/.env
+/homeassistant/config/
+/homeassistant/piper-data
+/homeassistant/retrotalk-data
+/homeassistant/whisper-data
+/homeassistant/openwakeword-data
+
+# ===== IDE & EDITOR FILES =====
+.vscode/
+.idea/
+.DS_Store
